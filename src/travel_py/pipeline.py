@@ -30,6 +30,7 @@ def make_plane_estimator(accept_cfg) -> LocalPlaneEstimator:
         th_normal=accept_cfg.th_normal,
         min_points=3,
         th_weight=0.0,
+        line_eig_ratio=getattr(accept_cfg, "line_eig_ratio", 0.0),
     )
 
 
@@ -250,7 +251,11 @@ def run_pipeline(points: np.ndarray, global_cfg: GlobalConfig) -> PipelineResult
 
     timer.lap("traversal")
 
-    labels = label_points_from_cells(cells=grid.cells, num_points=len(points))
+    labels = label_points_from_cells(
+        cells=grid.cells,
+        num_points=len(points),
+        th_dist_from_plane=getattr(global_cfg.accept, "th_dist_from_plane", 0.2),
+    )
     timer.lap("label")
 
     return PipelineResult(
@@ -334,7 +339,10 @@ def run_fast(points: np.ndarray, global_cfg: GlobalConfig, *, keep_grid: bool = 
 
     final = fast.final_subcell_labels(planes, effective_visited)
 
-    labels = fast.label_points(flat, planes, final)
+    labels = fast.label_points(
+        flat, planes, final,
+        th_dist_from_plane=getattr(global_cfg.accept, "th_dist_from_plane", 0.2),
+    )
     timer.lap("label")
 
     # Optional Layer 3: Drivability / Curb Step Post-Processor
