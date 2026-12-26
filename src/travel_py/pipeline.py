@@ -377,23 +377,28 @@ def run_fast(points: np.ndarray, global_cfg: GlobalConfig, *, keep_grid: bool = 
         driv_stats = {}
 
     # Step-1 labels dict (including empty subcells within cells as UNKNOWN)
-    step1_labels = {}
-    ci, cj = flat.cell_ij
-    for m in range(flat.num_subcells):
-        step1_labels[(int(ci[m]), int(cj[m]), int(flat.tri[m]))] = fast._CODE_TO_STATE[int(planes.label[m])]
+    # Convert once to Python lists: `flat.tri` / `cell_ij` recompute over the
+    # whole array on every access, so indexing them inside the loop was O(M^2).
+    ci_np, cj_np = flat.cell_ij
+    ci, cj, tri = ci_np.tolist(), cj_np.tolist(), flat.tri.tolist()
+    codes = planes.label.tolist()
+    step1_labels = {
+        (ci[m], cj[m], tri[m]): fast._CODE_TO_STATE[codes[m]]
+        for m in range(flat.num_subcells)
+    }
 
-    cell_tuples = {(int(ci[m]), int(cj[m])) for m in range(flat.num_subcells)}
+    cell_tuples = set(zip(ci, cj))
     for c_i, c_j in cell_tuples:
         for t in range(4):
             if (c_i, c_j, t) not in step1_labels:
                 step1_labels[(c_i, c_j, t)] = CellState.UNKNOWN
 
     visited_set = {
-        SubCellIndex(int(ci[m]), int(cj[m]), int(flat.tri[m]))
-        for m in np.nonzero(effective_visited)[0]
+        SubCellIndex(ci[m], cj[m], tri[m])
+        for m in np.flatnonzero(effective_visited).tolist()
     }
     start_nodes = [
-        SubCellIndex(int(ci[s]), int(cj[s]), int(flat.tri[s]))
+        SubCellIndex(ci[s], cj[s], tri[s])
         for s in trav.start_seed_rows
     ]
 
