@@ -26,6 +26,15 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest
 
 ---
 
+## 直近の作業（2026-12 時系列地面高さ地図 `feat/temporal-ground-map`）
+
+1. `src/travel_py/temporal.py`（`TemporalGroundSegmenter` / `GroundHeightMap`）、設定 `TemporalMapConfig`（`GlobalConfig.temporal`、yaml の `temporal:`）。`run_fast` は無変更
+2. 安定化の要点: 位置合わせ（高さ・ピッチ・ロール）はラベル付けだけに使い地図に戻さない／地図との照合は上下対称／重みを毎フレーム減衰。どれかを外すと地図の基準がドリフトした
+3. 低い物体の汚染対策: セル観測は上側刈り込み平均、周囲セルの頑健な局所平面から外れる観測は入れない（`correlate1d` の分離カーネル + クラメルの公式で観測セルだけ解く）
+4. テスト `tests/test_temporal.py`、ツール `tools/temporal_sequence.py`
+
+---
+
 ## 直近の作業（2026-12 低い障害物対応 `feat/low-obstacle-seed-band`）
 
 1. **低い障害物が GROUND に吸収される問題**: `th_seeds=0.5` の帯で局所平面を当てはめるため、高さ 0.3 m 程度の障害物点も当てはめに入り平面が持ち上がる。`th_seeds=0.15` + `th_dist_from_plane=0.1`（新たに `AcceptConfig` から設定可能）で回避。プリセット `configs/low_obstacle.yaml`
