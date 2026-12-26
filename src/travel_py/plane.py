@@ -58,6 +58,7 @@ class LocalPlaneEstimator:
         min_points: int = 6,
         eps: float = 1e-6,
         max_weight: float = 1e3,
+        line_eig_ratio: float = 0.0,
     ):
         self.num_lpr = num_lpr
         self.th_seeds = th_seeds
@@ -67,6 +68,7 @@ class LocalPlaneEstimator:
         self.min_points = min_points
         self.eps = eps
         self.max_weight = max_weight
+        self.line_eig_ratio = line_eig_ratio
 
     def estimate(self, points: np.ndarray) -> PlaneModel:
         if points.shape[0] < self.min_points:
@@ -123,6 +125,13 @@ class LocalPlaneEstimator:
         if normal_norm < self.eps:
             return self._unknown_plane()
         normal = normal / normal_norm
+
+        # Collinear seeds: use the most vertical normal orthogonal to the line.
+        if self.line_eig_ratio > 0.0 and eigenvalues[1] < self.line_eig_ratio * eigenvalues[2]:
+            v = eigenvectors[:, 2]
+            n_c = np.array([0.0, 0.0, 1.0]) - v * v[2]
+            if np.linalg.norm(n_c) > 1e-3:
+                normal = n_c / np.linalg.norm(n_c)
 
         d = -np.dot(normal, mean)
 
