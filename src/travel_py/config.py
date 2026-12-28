@@ -120,6 +120,42 @@ class DrivabilityConfig:
 
 
 # =========================
+# Temporal ground map (pose-assisted, outside the one-shot pipeline)
+# =========================
+
+@dataclass
+class TemporalMapConfig:
+    """
+    Parameters of `temporal.TemporalGroundSegmenter` (world-fixed ground-height map).
+    Not used by `run_fast` / `run_reference`: one-shot behaviour is unchanged.
+    """
+    resolution: float = 1.0          # map cell size (m); 1.0 matched 0.5 in accuracy at ~2/3 the cost
+    size_m: float = 200.0            # rolling window side (m); must exceed the frame's diameter
+    oneshot_interval: int = 1        # run one-shot TRAVEL every k-th frame (map-only labelling in between)
+    min_points_cell: int = 2         # ground points needed in a cell to form an observation
+    trim_above: float = 0.03         # cell observation = mean of points <= plain mean + trim_above (0 = plain mean)
+    n_ref_points: int = 5            # observation weight = min(1, count / n_ref_points)
+    max_weight: float = 5.0          # cap on fused weight
+    min_weight: float = 0.15         # cell weight needed for the cell to be queried (one dense view at ~65 m)
+    th_obstacle: float = 0.1         # height above map ground (m) => NON_GROUND
+    th_negative: float = 0.3         # depth below map ground (m) => NON_GROUND (negative obstacle)
+    map_gate: float = 0.1            # observations deviating from the map by more than this are not fused (m)
+    decay: float = 0.85              # per-frame weight decay (short memory: pose inconsistency cannot accumulate)
+    neighbor_radius: int = 2         # neighbourhood (cells) of the robust local plane check
+    neighbor_gate: float = 0.08      # reject observations deviating from the neighbour plane by more (m)
+    min_neighbors: int = 4           # neighbour observations needed to apply the plane check
+    obs_range_ref: float = 30.0      # observation weight *= 1 / (1 + (range / obs_range_ref)^2): near views dominate
+    register: bool = True            # per-frame z / pitch / roll correction of the pose against the map
+    reg_max_range: float = 40.0      # points used for registration (m)
+    reg_gate: float = 0.3            # |height above map| of points used for registration (m)
+    reg_min_points: int = 500
+    max_label_range: float = 60.0    # beyond this range (m) the one-shot label is used
+    th_obstacle_per_m: float = 0.001 # obstacle threshold grows by this much per metre of range
+    fallback_radius: int = 4         # cells: coarse map (neighbourhood mean) for points with no bilinear estimate
+    fallback_th: float = 0.5         # points this high above the coarse map are NON_GROUND (else left as is)
+
+
+# =========================
 # Debug / visualization
 # =========================
 
@@ -140,6 +176,7 @@ class GlobalConfig:
     accept: AcceptConfig = field(default_factory=AcceptConfig)
     reachability: ReachabilityConfig = field(default_factory=ReachabilityConfig)
     drivability: DrivabilityConfig = field(default_factory=DrivabilityConfig)
+    temporal: TemporalMapConfig = field(default_factory=TemporalMapConfig)
     debug: DebugConfig = field(default_factory=DebugConfig)
 
 
@@ -175,6 +212,9 @@ def load_config(path: Path | None = None) -> GlobalConfig:
 
     if "drivability" in data:
         cfg.drivability = replace(cfg.drivability, **data["drivability"])
+
+    if "temporal" in data:
+        cfg.temporal = replace(cfg.temporal, **data["temporal"])
 
     if "debug" in data:
         cfg.debug = replace(cfg.debug, **data["debug"])
