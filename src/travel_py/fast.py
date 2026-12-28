@@ -224,6 +224,21 @@ def estimate_planes(flat: FlatGrid, est: LocalPlaneEstimator) -> PlaneArrays:
     valid &= nlen >= est.eps
     nrm /= np.where(nlen > 0, nlen, 1.0)[:, None]
 
+    # Collinear seeds (a single scan ring crossing a far subcell) leave the
+    # normal undetermined around the line axis; PCA then returns an arbitrary,
+    # often horizontal, normal and the subcell is wrongly labelled
+    # NON_GROUND.  Use the most vertical normal orthogonal to the line instead.
+    ratio = getattr(est, "line_eig_ratio", 0.0)
+    if ratio > 0.0:
+        lin = valid & (ev[:, 1] < ratio * ev[:, 2])
+        if lin.any():
+            v = evec[lin, :, 2]
+            n_c = np.array([0.0, 0.0, 1.0]) - v * v[:, 2:3]
+            n_len = np.linalg.norm(n_c, axis=1)
+            ok = n_len > 1e-3
+            idx = np.flatnonzero(lin)[ok]
+            nrm[idx] = n_c[ok] / n_len[ok, None]
+
     # Phase 4: weight + label
     s0, s1, s2 = ev[:, 0], ev[:, 1], ev[:, 2]
     wgt = np.minimum((s0 + s1) * s1 / (s0 * s2 + est.eps), est.max_weight)

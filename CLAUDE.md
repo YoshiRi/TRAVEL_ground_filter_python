@@ -26,6 +26,14 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest
 
 ---
 
+## 直近の作業（2026-12 低い障害物対応 `feat/low-obstacle-seed-band`）
+
+1. **低い障害物が GROUND に吸収される問題**: `th_seeds=0.5` の帯で局所平面を当てはめるため、高さ 0.3 m 程度の障害物点も当てはめに入り平面が持ち上がる。`th_seeds=0.15` + `th_dist_from_plane=0.1`（新たに `AcceptConfig` から設定可能）で回避。プリセット `configs/low_obstacle.yaml`
+2. **遠方の一直線 SubCell**: 1 本のスキャン線しか入らない SubCell は PCA の法線が不定で横倒しになり NON_GROUND になる。`line_eig_ratio>0` で線に直交する最も鉛直な法線を採用（fast / reference 両方、等価性テストあり）
+3. 既定値は変更なし（公式準拠を維持）。テスト `tests/test_low_obstacle.py`
+
+---
+
 ## 直近の作業（2026-11 公式C++準拠 Adaptive LCC 実装 `feat/adaptive-lcc`）
 
 1. **距離適応型 LCC（Adaptive Local Convexity / Concavity）の導入**

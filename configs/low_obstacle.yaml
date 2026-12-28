@@ -1,0 +1,25 @@
+# Preset for low obstacles (lying mannequin, debris ~0.2-0.4 m tall).
+# Differences from default.yaml:
+#   th_seeds 0.5 -> 0.15        : keep low-obstacle points out of the local plane fit
+#   th_dist_from_plane 0.2 -> 0.1 : points > 0.1 m from the ground plane become NON_GROUND
+#   line_eig_ratio 0 -> 0.01    : recover the normal of collinear (single-ring) far subcells
+grid:
+  resolution: 5
+  origin_xy: [-85.0, -85.0]
+  size_xy: [34, 34]
+
+seed:
+  min_points: 3
+  use_height_range: true
+  use_mean_height: true
+  top_k: 5
+
+accept:
+  max_height_diff: 0.5
+  th_normal: 0.9
+  th_seeds: 0.15
+  th_dist_from_plane: 0.1
+  line_eig_ratio: 0.01
+
+debug:
+  enable_viz: false

@@ -59,6 +59,8 @@ class AcceptConfig:
     th_lcc_normal_similarity: float = 0.03  # angular coefficient for normal similarity: 1 - sin(d * theta)
     th_lcc_planar_dist: float = 0.2         # angular coefficient for plane distance: d * sin(theta)
     use_14_neighbors: bool = False          # Use TRAVEL official 14-neighbor connectivity instead of strict 4-neighbors
+    th_dist_from_plane: float = 0.2         # point-to-plane distance (m) below which a point in a GROUND subcell is GROUND
+    line_eig_ratio: float = 0.0             # if eig_mid < ratio * eig_max (collinear seeds), use the most vertical normal orthogonal to the line; 0 = off
 
 
 # =========================

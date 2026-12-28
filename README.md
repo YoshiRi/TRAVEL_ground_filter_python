@@ -103,7 +103,7 @@ uv pip install -e .
 python -m travel_py.main --points /path/to/points.npy
 ```
 
-設定値は `config.py` と `configs/default.yaml` で管理しています。
+設定値は `config.py` と `configs/default.yaml` で管理しています。低い障害物を拾う場合は `--config configs/low_obstacle.yaml`（後述）。
 
 ---
 
@@ -212,6 +212,22 @@ GitHub Pages有効化後、通常は以下で確認できます。
 - `ReachabilityConfig(enabled=False)` / `DrivabilityConfig(enabled=False)`（デフォルト）では Layer 2 / Layer 3 は一切実行されず、純粋な TRAVEL として動作します。
 - `ReachabilityConfig(enabled=True)` を有効にすると、建物のテラス・車の屋根・高架などの高所平坦面（`OTHER_LEVEL`）を安全に除外しつつ、遮蔽・遠方疎点群の先にある同一路面（`BRIDGED`）のみを救済します。
 - `DrivabilityConfig(enabled=True)` を有効にすると、Layer 1/2 のグラウンド出力 (`res.labels`) を一切改変せず、`res.drivability_levels` として段差・縁石で区切られた走行可能領域を軽量（約 3.8〜4.0 ms）に追加出力します。
+
+### 低い障害物向けプリセット（`configs/low_obstacle.yaml`）
+
+既定値（公式準拠）の Layer 1 は、高さ 0.2〜0.4 m の低い障害物（横たわったマネキン、落下物）をほぼ GROUND にします。
+局所平面を LPR + 0.5 m の帯の点で当てはめるため、障害物の点も当てはめに入って平面が持ち上がり、
+点と平面の距離が GROUND 判定のしきい値 0.2 m を下回るためです。プリセットは次の 3 点だけを変えます（既定値は従来と同じ）。
+
+| `AcceptConfig` | 既定 | プリセット | 効果 |
+|---|---|---|---|
+| `th_seeds` | 0.5 | 0.15 | 平面の当てはめから低い障害物の点を外す |
+| `th_dist_from_plane` | 0.2 | 0.1 | 平面から 0.1 m を超える点を NON_GROUND にする（従来はハードコード） |
+| `line_eig_ratio` | 0 | 0.01 | 1 本のスキャン線しか入らない遠方 SubCell（点が一直線）で、線に直交する最も鉛直な法線を使う |
+
+- 実車 bag（x2 L4pre 横臥マネキン、PTv3 semseg 可視化点群を入力、マネキンまで 40 m 以内の 36 frame）: マネキン点の NON_GROUND 率 5 m 解像度 5% → 86%、2.5 m（Adaptive + 14 近傍）1% → 78%。PTv3 で平面クラスの点（60 m 以内）を NON_GROUND にした割合は 0.31% → 0.42% / 0.67% → 0.41%。処理時間は変わらない
+- `line_eig_ratio` は、64 本線 LiDAR を模した合成平坦路面で、30–40 m の地面の誤判定を 46% → 0.6%（5 m 解像度）に下げる。点が密な実車の結合点群では中立
+- 平面からの距離で点を選び直して当てはめ直す反復（GPF 方式）も試したが、0.15 m 以内のマネキン点が当てはめに戻って検知が下がったため採用していない
 
 ---
 
